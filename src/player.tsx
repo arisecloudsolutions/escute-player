@@ -337,6 +337,8 @@ export default function Player({
         volume={isMuted ? 0 : volume}
         muted={isMuted}
         positionSeconds={positionSeconds}
+        seekToken={player.seekToken}
+        seekTargetSeconds={player.seekTargetSeconds}
         onReady={(duration) => {
           player.setDuration(duration);
           player.setBuffering(false);

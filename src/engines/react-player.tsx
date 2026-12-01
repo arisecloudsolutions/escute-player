@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import ReactPlayer from "react-player";
 import type { MediaEngine, MediaEngineProps } from "./types.js";
 import { trackCapabilities } from "../types.js";
@@ -13,6 +14,8 @@ export const reactPlayerEngine: MediaEngine = {
 
   Component: function ReactPlayerEngine({
     url,
+    seekToken = 0,
+    seekTargetSeconds = 0,
     playing,
     volume,
     onReady,
@@ -23,15 +26,26 @@ export const reactPlayerEngine: MediaEngine = {
     onPlaying,
     onError,
   }: MediaEngineProps) {
+    const mediaRef = useRef<HTMLVideoElement>(null);
+    const applied = useRef(seekToken);
+    const applySeek = () => {
+      if (!mediaRef.current || applied.current === seekToken) return;
+      // ReactPlayer v3 exposes an HTMLMediaElement-compatible ref (no seekTo).
+      mediaRef.current.currentTime = seekTargetSeconds;
+      applied.current = seekToken;
+    };
+    useEffect(applySeek, [seekToken, seekTargetSeconds]);
     if (!url) return null;
 
     return (
       <ReactPlayer
+        ref={mediaRef}
         src={url}
         playing={playing}
         volume={volume}
         onReady={() => {
-          const media = document.querySelector<HTMLVideoElement>("video, audio");
+          applySeek();
+          const media = mediaRef.current;
           onReady(media && Number.isFinite(media.duration) ? media.duration : null);
         }}
         onTimeUpdate={(event) => onPosition(event.currentTarget.currentTime)}

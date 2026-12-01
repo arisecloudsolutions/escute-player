@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] — 2026-11-30
+
+### Fixed
+
+- Apply explicit seek requests in the ReactPlayer v3 engine, independently of
+  playback progress. Repeated requests to the same timestamp remain actionable.
+- Restart playback through an explicit seek when using the previous control.
+- Read duration from the engine's own ref instead of a document-wide selector.
+
 ## [1.0.0] — 2026-10-01
 
 First public release.
