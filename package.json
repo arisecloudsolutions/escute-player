@@ -1,6 +1,6 @@
 {
   "name": "@escute/player",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Player de audio/video reutilizavel para React: arquivos locais, HLS, YouTube, SoundCloud, Vimeo, Spotify e embeds, com fila, repeticao, Media Session e atalhos. Sem dependencia de banco, storage ou framework de roteamento.",
   "license": "MIT",
   "private": false,

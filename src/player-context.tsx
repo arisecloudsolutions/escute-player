@@ -21,6 +21,8 @@ export interface PlayerState {
   isBuffering: boolean;
   error: string | null;
   positionSeconds: number;
+  seekToken: number;
+  seekTargetSeconds: number;
   durationSeconds: number | null;
   volume: number;
   isMuted: boolean;
@@ -87,6 +89,8 @@ const INITIAL_STATE: PlayerState = {
   isBuffering: false,
   error: null,
   positionSeconds: 0,
+  seekToken: 0,
+  seekTargetSeconds: 0,
   durationSeconds: null,
   volume: 0.7,
   isMuted: false,
@@ -205,7 +209,7 @@ export function PlayerProvider({ children, source, storageKey }: PlayerProviderP
       }
 
       if (target >= previous.queue.length) {
-        if (previous.repeat === "one") return { ...previous, positionSeconds: 0 };
+        if (previous.repeat === "one") return { ...previous, positionSeconds: 0, seekTargetSeconds: 0, seekToken: previous.seekToken + 1 };
         target = previous.repeat === "all" ? 0 : previous.queue.length - 1;
       }
       if (target < 0) target = 0;
@@ -230,7 +234,7 @@ export function PlayerProvider({ children, source, storageKey }: PlayerProviderP
 
   const previous = useCallback(() => {
     setState((previous) => {
-      if (previous.positionSeconds > 3) return { ...previous, positionSeconds: 0 };
+      if (previous.positionSeconds > 3) return { ...previous, positionSeconds: 0, seekTargetSeconds: 0, seekToken: previous.seekToken + 1 };
       const track = previous.queue[Math.max(0, previous.queueIndex - 1)];
       if (!track) return previous;
       resumeAfterLoadRef.current = previous.isPlaying;
@@ -245,7 +249,13 @@ export function PlayerProvider({ children, source, storageKey }: PlayerProviderP
     });
   }, []);
 
-  const seek = useCallback((seconds: number) => patch({ positionSeconds: Math.max(0, seconds) }), [patch]);
+  const seek = useCallback((seconds: number) => {
+    if (!Number.isFinite(seconds)) return;
+    setState((previous) => {
+      const target = Math.max(0, Math.min(seconds, previous.durationSeconds ?? Infinity));
+      return { ...previous, positionSeconds: target, seekTargetSeconds: target, seekToken: previous.seekToken + 1 };
+    });
+  }, []);
 
   const setVolume = useCallback(
     (value: number) => patch({ volume: Math.min(1, Math.max(0, value)), isMuted: value <= 0 }),

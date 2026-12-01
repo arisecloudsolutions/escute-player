@@ -13,8 +13,11 @@ export interface MediaEngineProps {
   playing: boolean;
   volume: number;
   muted: boolean;
-  /** Seek target in seconds; the engine should apply it. */
+  /** Playback progress reported by the engine; never a seek command. */
   positionSeconds: number;
+  /** Explicit seek request, independent of playback progress. */
+  seekToken?: number;
+  seekTargetSeconds?: number;
   onReady(durationSeconds: number | null): void;
   onPosition(seconds: number): void;
   onDuration(seconds: number | null): void;

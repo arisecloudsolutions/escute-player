@@ -108,6 +108,25 @@ describe("PlayerProvider", () => {
     expect(result.current.current?.id).toBe("a");
   });
 
+  it("keeps seek requests separate from progress and clamps invalid targets", () => {
+    const { result } = renderHook(() => usePlayer(), { wrapper: wrapper() });
+    act(() => result.current.playTrack(track("a")));
+    act(() => result.current.seek(42));
+    const token = result.current.seekToken;
+    expect(result.current.seekTargetSeconds).toBe(42);
+    act(() => result.current.setPosition(43));
+    expect(result.current.seekToken).toBe(token);
+    expect(result.current.seekTargetSeconds).toBe(42);
+    act(() => result.current.seek(42));
+    expect(result.current.seekToken).toBe(token + 1);
+    act(() => result.current.seek(Infinity));
+    expect(result.current.seekToken).toBe(token + 1);
+    act(() => result.current.seek(-1));
+    expect(result.current.seekTargetSeconds).toBe(0);
+    act(() => result.current.seek(999));
+    expect(result.current.seekTargetSeconds).toBe(210);
+  });
+
   it("cycles repeat mode", () => {
     const { result } = renderHook(() => usePlayer(), { wrapper: wrapper() });
 
