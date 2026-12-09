@@ -29,6 +29,28 @@ function wrapper(source?: CatalogSource) {
 }
 
 describe("PlayerProvider", () => {
+  it("clears pending seek targets when another track is selected", () => {
+    const { result } = renderHook(() => usePlayer(), { wrapper: wrapper() });
+    act(() => result.current.playPlaylist(playlist()));
+    act(() => result.current.seek(100));
+    expect(result.current.seekTargetSeconds).toBe(100);
+    act(() => result.current.next());
+    expect(result.current.current?.id).toBe("b");
+    expect(result.current.seekToken).toBe(0);
+    expect(result.current.seekTargetSeconds).toBe(0);
+  });
+
+  it("issues a restart seek when replaying the current track", () => {
+    const { result } = renderHook(() => usePlayer(), { wrapper: wrapper() });
+    const list=playlist();
+    act(() => result.current.playPlaylist(list));
+    act(() => result.current.setPosition(80));
+    const before=result.current.seekToken;
+    act(() => result.current.playPlaylist(list));
+    expect(result.current.seekToken).toBeGreaterThan(before);
+    expect(result.current.seekTargetSeconds).toBe(0);
+  });
+
   it("starts idle and never autoplays", () => {
     const { result } = renderHook(() => usePlayer(), { wrapper: wrapper() });
 

@@ -32,3 +32,6 @@ export type {
   MediaKind,
   MediaSource,
 } from "./types.js";
+
+export { PlayerIcon } from "./icons.js";
+export type { PlayerIconName } from "./icons.js";

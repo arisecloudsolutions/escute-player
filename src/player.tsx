@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { formatDuration, providerLabel, resolveUrl, type Track } from "./types.js";
+import { providerLabel, resolveUrl } from "./types.js";
 import { usePlayer } from "./player-context.js";
 import { reactPlayerEngine } from "./engines/react-player.js";
 import type { MediaEngine } from "./engines/types.js";
 import { updateMediaSession } from "./media-session.js";
 import { useKeyboardShortcuts } from "./keyboard.js";
+import { PlayerIcon } from "./icons.js";
+import { SeekControl } from "./seek-control.js";
 
 export interface PlayerLabels {
   play: string;
@@ -25,6 +27,7 @@ export interface PlayerLabels {
   notSeekable: string;
   pictureInPicture: string;
   shortcutHint: string;
+  more: string;
 }
 
 /**
@@ -32,6 +35,7 @@ export interface PlayerLabels {
  * the component can be reused by any product.
  */
 const DEFAULT_LABELS: PlayerLabels = {
+  more: "More controls",
   play: "Play",
   pause: "Pause",
   next: "Next track",
@@ -67,33 +71,6 @@ export interface PlayerTheme {
  * Styling defaults read the host's CSS custom properties when present, so a
  * design system can restyle the player with theme tokens instead of overrides.
  */
-const DEFAULT_THEME: PlayerTheme = {
-  container: {
-    background: "var(--player-bg, Canvas)",
-    color: "var(--player-fg, CanvasText)",
-    borderTop: "1px solid var(--player-border, rgba(127,127,127,0.35))",
-    padding: "0.75rem 1rem",
-    fontFamily: "var(--player-font, system-ui, sans-serif)",
-  },
-  button: {
-    background: "transparent",
-    border: "1px solid var(--player-border, rgba(127,127,127,0.35))",
-    color: "inherit",
-    borderRadius: 8,
-    padding: "6px 10px",
-    cursor: "pointer",
-  },
-  buttonActive: {
-    borderColor: "var(--player-accent, currentColor)",
-    color: "var(--player-accent, currentColor)",
-  },
-  meta: { fontWeight: 600, fontSize: 14 },
-  submeta: { fontSize: 12, opacity: 0.75 },
-  slider: { accentColor: "var(--player-accent, currentColor)", flex: 1 },
-  error: { fontSize: 12, color: "var(--player-error, #dc2626)" },
-  list: { listStyle: "none", padding: 0, margin: "0.5rem 0 0" },
-};
-
 export interface PlayerProps {
   labels?: Partial<PlayerLabels>;
   theme?: Partial<PlayerTheme>;
@@ -106,6 +83,8 @@ export interface PlayerProps {
   shortcuts?: boolean;
   /** Rendered when nothing is loaded. */
   fallback?: ReactNode;
+  /** Host controls such as lyrics, placed alongside the player actions. */
+  actions?: ReactNode;
 }
 
 const SEEK_STEP_SECONDS = 5;
@@ -119,10 +98,11 @@ export default function Player({
   engine = reactPlayerEngine,
   shortcuts = true,
   fallback,
+  actions,
 }: PlayerProps) {
   const player = usePlayer();
   const text: PlayerLabels = { ...DEFAULT_LABELS, ...labels };
-  const tokens: PlayerTheme = { ...DEFAULT_THEME, ...theme };
+  const tokens = theme ?? {};
   const [pipAvailable, setPipAvailable] = useState(false);
 
   const {
@@ -189,173 +169,44 @@ export default function Player({
   const repeatLabel = repeat === "one" ? `${text.repeat} (1)` : text.repeat;
   const Engine = engine.Component;
 
+  const video = (current.source.kind === "file" || current.source.kind === "stream") && current.source.mimeType?.startsWith("video/");
   return (
-    <div className={className} style={{ ...tokens.container, ...style }} role="region" aria-label={text.queue}>
-      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-        <button
-          type="button"
-          onClick={player.toggle}
-          aria-label={isPlaying ? text.pause : text.play}
-          style={{ width: 44, height: 44, borderRadius: "999px", cursor: "pointer", ...tokens.button }}
-        >
-          {isPlaying ? "❚❚" : "▶"}
-        </button>
-
-        <button type="button" onClick={player.previous} aria-label={text.previous} style={tokens.button}>
-          ⏮
-        </button>
-        <button type="button" onClick={player.next} aria-label={text.next} style={tokens.button}>
-          ⏭
-        </button>
-
-        {current.artworkUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- consumer-provided URL, cannot be optimised here
-          <img
-            src={current.artworkUrl}
-            alt=""
-            width={40}
-            height={40}
-            style={{ borderRadius: 6, objectFit: "cover" }}
-          />
-        ) : null}
-
-        <div style={{ minWidth: 0, flex: "1 1 160px" }}>
-          <div style={tokens.meta}>{current.title}</div>
-          <div style={tokens.submeta}>
-            {[current.artist, provider, current.rightsNote].filter(Boolean).join(" · ")}
+    <div className={`ep-player ${className ?? ""}`} style={{ ...tokens.container, ...style }} role="region" aria-label={text.queue}>
+      <div className="ep-meta">
+        {current.artworkUrl ? <img className="ep-artwork" src={current.artworkUrl} alt="" width={40} height={40} /> : null}
+        <div className="ep-track"><div className="ep-title" style={tokens.meta} title={current.title}>{current.title}</div>
+          <div className="ep-artist" style={tokens.submeta}>{[current.artist, provider, current.rightsNote].filter(Boolean).join(" · ")}</div></div>
+      </div>
+      <div className="ep-transport">
+        <button type="button" onClick={player.previous} aria-label={text.previous} title={text.previous} style={tokens.button}><PlayerIcon name="previous" /></button>
+        <button type="button" className="ep-play" onClick={player.toggle} aria-label={isPlaying ? text.pause : text.play} title={isPlaying ? text.pause : text.play} style={tokens.button}><PlayerIcon name={isPlaying ? "pause" : "play"} /></button>
+        <button type="button" onClick={player.next} aria-label={text.next} title={text.next} style={tokens.button}><PlayerIcon name="next" /></button>
+      </div>
+      <SeekControl key={`seek:${current.id}`} position={positionSeconds} duration={durationSeconds} disabled={!canSeek} label={canSeek ? text.seek : text.notSeekable} onSeek={player.seek} style={tokens.slider} />
+      <div className="ep-actions">
+        {actions}
+        <button type="button" onClick={() => player.setExpanded(!expanded)} aria-expanded={expanded} aria-label={expanded ? text.collapse : text.expand} title={text.queue} className="ep-queue-toggle" style={tokens.button}><PlayerIcon name="queue" /></button>
+        <details className="ep-more" onKeyDown={event => { if (event.key === "Escape") event.currentTarget.open = false; }}>
+          <summary aria-label={text.more} title={text.more}><PlayerIcon name="more" /></summary>
+          <div className="ep-menu">
+            <button type="button" onClick={player.toggleShuffle} aria-pressed={isShuffled} style={{ ...tokens.button, ...(isShuffled ? tokens.buttonActive : {}) }}><PlayerIcon name="shuffle" /><span>{text.shuffle}</span></button>
+            <button type="button" onClick={player.cycleRepeat} aria-pressed={repeat !== "off"} style={{ ...tokens.button, ...(repeat !== "off" ? tokens.buttonActive : {}) }}><PlayerIcon name="repeat" /><span>{repeatLabel}</span></button>
+            <button type="button" onClick={player.toggleMute} aria-pressed={isMuted} style={tokens.button}><PlayerIcon name={isMuted ? "muted" : "volume"} /><span>{isMuted ? text.unmute : text.mute}</span></button>
+            {pipAvailable && video ? <button type="button" onClick={openPictureInPicture} style={tokens.button}><PlayerIcon name="pip" /><span>{text.pictureInPicture}</span></button> : null}
           </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={player.toggleShuffle}
-          aria-pressed={isShuffled}
-          aria-label={text.shuffle}
-          style={{ ...tokens.button, ...(isShuffled ? tokens.buttonActive : {}) }}
-        >
-          🔀
-        </button>
-        <button
-          type="button"
-          onClick={player.cycleRepeat}
-          aria-pressed={repeat !== "off"}
-          aria-label={repeatLabel}
-          style={{ ...tokens.button, ...(repeat !== "off" ? tokens.buttonActive : {}) }}
-        >
-          {repeat === "one" ? "🔁" : "↻"}
-        </button>
-        <button
-          type="button"
-          onClick={player.toggleMute}
-          aria-pressed={isMuted}
-          aria-label={isMuted ? text.unmute : text.mute}
-          style={{ ...tokens.button, ...(isMuted ? tokens.buttonActive : {}) }}
-        >
-          {isMuted ? "🔇" : "🔊"}
-        </button>
-        {pipAvailable ? (
-          <button
-            type="button"
-            onClick={openPictureInPicture}
-            aria-label={text.pictureInPicture}
-            style={tokens.button}
-          >
-            ⧉
-          </button>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => player.setExpanded(!expanded)}
-          aria-expanded={expanded}
-          aria-label={expanded ? text.collapse : text.expand}
-          style={tokens.button}
-        >
-          {expanded ? "▾" : "▴"}
-        </button>
+        </details>
       </div>
-
-      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "0.6rem" }}>
-        <span style={{ ...tokens.submeta, fontVariantNumeric: "tabular-nums" }}>
-          {formatDuration(positionSeconds)}
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={Math.max(1, durationSeconds ?? 0)}
-          value={Math.min(positionSeconds, durationSeconds ?? 0)}
-          onChange={(event) => player.seek(Number(event.target.value))}
-          disabled={!canSeek}
-          title={canSeek ? text.seek : text.notSeekable}
-          aria-label={canSeek ? text.seek : text.notSeekable}
-          aria-valuetext={`${formatDuration(positionSeconds)} de ${formatDuration(durationSeconds)}`}
-          style={tokens.slider}
-        />
-        <span style={{ ...tokens.submeta, fontVariantNumeric: "tabular-nums" }}>
-          {formatDuration(durationSeconds)}
-        </span>
-      </div>
-
-      <p aria-live="polite" style={{ ...tokens.submeta, minHeight: 18, margin: "0.25rem 0 0" }}>
-        {isBuffering ? text.loading : error ? text.error : ""}
-      </p>
-
-      {shortcuts ? (
-        <p style={{ ...tokens.submeta, margin: "0.15rem 0 0" }}>{text.shortcutHint}</p>
-      ) : null}
-
-      {expanded ? (
-        <ol style={tokens.list}>
-          {player.queue.map((track, index) => (
-            <li key={track.id}>
-              <button
-                type="button"
-                onClick={() => player.playTrack(track, player.queue)}
-                aria-current={index === player.queueIndex ? "true" : undefined}
-                style={{
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "0.4rem 0.5rem",
-                  cursor: "pointer",
-                  background: index === player.queueIndex ? "var(--player-active, rgba(127,127,127,0.15))" : "transparent",
-                  border: "none",
-                  color: "inherit",
-                  fontSize: 13,
-                }}
-              >
-                {track.title}
-                {track.artist ? ` — ${track.artist}` : ""}
-              </button>
-            </li>
-          ))}
-        </ol>
-      ) : null}
-
-      <Engine
-        source={current.source}
-        url={resolveUrl(current.source)}
-        playing={isPlaying}
-        volume={isMuted ? 0 : volume}
-        muted={isMuted}
-        positionSeconds={positionSeconds}
-        seekToken={player.seekToken}
-        seekTargetSeconds={player.seekTargetSeconds}
-        onReady={(duration) => {
-          player.setDuration(duration);
-          player.setBuffering(false);
-          if (player.takeResumeIntent()) player.resume();
-        }}
-        onPosition={player.setPosition}
-        onDuration={player.setDuration}
-        onEnded={player.next}
-        onWaiting={() => player.setBuffering(true)}
-        onPlaying={() => player.setBuffering(false)}
-        onError={() => {
-          player.setBuffering(false);
-          player.reportError("playback-failed");
-        }}
-      />
+      {isBuffering || error ? <p className="ep-status" role="status" style={error ? tokens.error : tokens.submeta}>{isBuffering ? text.loading : text.error}</p> : null}
+      {shortcuts ? <p className="ep-shortcut">{text.shortcutHint}</p> : null}
+      {expanded ? <div className="ep-queue" style={tokens.list}>
+        <div className="ep-queue-heading"><strong>{text.queue}</strong><button type="button" onClick={() => player.setExpanded(false)} aria-label={text.collapse}><PlayerIcon name="close" /></button></div>
+        <ol>{player.queue.map((track, index) => <li key={track.id}><button type="button" onClick={() => player.playTrack(track, player.queue)} aria-current={index === player.queueIndex ? "true" : undefined}><span>{String(index + 1).padStart(2, "0")}</span><span>{track.title}{track.artist ? <small>{track.artist}</small> : null}</span></button></li>)}</ol>
+      </div> : null}
+      <Engine key={`engine:${current.id}`} source={current.source} url={resolveUrl(current.source)} playing={isPlaying} volume={isMuted ? 0 : volume} muted={isMuted} positionSeconds={positionSeconds} seekToken={player.seekToken} seekTargetSeconds={player.seekTargetSeconds}
+        onReady={duration => { player.setDuration(duration); player.setBuffering(false); if (player.takeResumeIntent()) player.resume(); }}
+        onPosition={player.setPosition} onDuration={player.setDuration} onEnded={player.next}
+        onWaiting={() => player.setBuffering(true)} onPlaying={() => player.setBuffering(false)}
+        onError={() => { player.setBuffering(false); player.reportError("playback-failed"); }} />
     </div>
   );
 }
-
-export type { Track };

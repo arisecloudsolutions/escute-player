@@ -1,3 +1,11 @@
+## 1.2.0
+
+- Responsive player layout with consistent SVG controls, neutral light/dark tokens, labelled host action slot and scrollable queue.
+- Commit scrubbing on release while keeping live time updates separate from the preview; preserve keyboard and accessible input.
+- Retry pending seeks after metadata/ready, apply outstanding requests on mount, and reset requests on track changes.
+- Hide picture-in-picture for audio sources; keep global shortcuts out of interactive controls.
+- Import the exported `styles.css` stylesheet in the host.
+
 # Changelog
 
 All notable changes to this project are documented here.

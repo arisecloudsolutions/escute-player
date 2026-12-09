@@ -167,10 +167,12 @@ export function PlayerProvider({ children, source, storageKey }: PlayerProviderP
         error: null,
         isBuffering: Boolean(track),
         positionSeconds: 0,
+        seekToken: state.current?.id === track?.id ? state.seekToken + 1 : 0,
+        seekTargetSeconds: 0,
         durationSeconds: track?.durationSeconds ?? null,
       });
     },
-    [patch, state.isPlaying],
+    [patch, state.isPlaying, state.current?.id, state.seekToken],
   );
 
   const playPlaylist = useCallback(
@@ -225,6 +227,8 @@ export function PlayerProvider({ children, source, storageKey }: PlayerProviderP
         error: null,
         isBuffering: true,
         positionSeconds: 0,
+        seekToken: 0,
+        seekTargetSeconds: 0,
         durationSeconds: track.durationSeconds ?? null,
       };
     });
@@ -244,6 +248,8 @@ export function PlayerProvider({ children, source, storageKey }: PlayerProviderP
         queueIndex: Math.max(0, previous.queueIndex - 1),
         isBuffering: true,
         positionSeconds: 0,
+        seekToken: 0,
+        seekTargetSeconds: 0,
         durationSeconds: track.durationSeconds ?? null,
       };
     });
