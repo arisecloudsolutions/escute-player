@@ -18,6 +18,7 @@ export const reactPlayerEngine: MediaEngine = {
     seekTargetSeconds = 0,
     playing,
     volume,
+    muted,
     onReady,
     onPosition,
     onDuration,
@@ -27,12 +28,17 @@ export const reactPlayerEngine: MediaEngine = {
     onError,
   }: MediaEngineProps) {
     const mediaRef = useRef<HTMLVideoElement>(null);
-    const applied = useRef(seekToken);
+    const applied = useRef(0);
     const applySeek = () => {
       if (!mediaRef.current || applied.current === seekToken) return;
       // ReactPlayer v3 exposes an HTMLMediaElement-compatible ref (no seekTo).
-      mediaRef.current.currentTime = seekTargetSeconds;
-      applied.current = seekToken;
+      if (mediaRef.current.readyState === 0) return;
+      try {
+        mediaRef.current.currentTime = seekTargetSeconds;
+        applied.current = seekToken;
+      } catch {
+        // A request made during source loading must remain pending for ready/metadata.
+      }
     };
     useEffect(applySeek, [seekToken, seekTargetSeconds]);
     if (!url) return null;
@@ -43,6 +49,8 @@ export const reactPlayerEngine: MediaEngine = {
         src={url}
         playing={playing}
         volume={volume}
+        muted={muted}
+        onLoadedMetadata={applySeek}
         onReady={() => {
           applySeek();
           const media = mediaRef.current;

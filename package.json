@@ -1,11 +1,13 @@
 {
   "name": "@escute/player",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Player de audio/video reutilizavel para React: arquivos locais, HLS, YouTube, SoundCloud, Vimeo, Spotify e embeds, com fila, repeticao, Media Session e atalhos. Sem dependencia de banco, storage ou framework de roteamento.",
   "license": "MIT",
   "private": false,
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "files": [
     "dist",
     "README.md",
@@ -21,7 +23,8 @@
       "require": "./dist/cjs/index.js",
       "default": "./dist/esm/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./styles.css": "./dist/player.css"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/postbuild.mjs",

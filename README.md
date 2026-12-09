@@ -15,6 +15,7 @@ npm install @escute/player
 
 ```tsx
 import { Player, PlayerProvider, type CatalogSource } from "@escute/player";
+import "@escute/player/styles.css";
 
 const source: CatalogSource = {
   async loadPlaylists() {
@@ -153,3 +154,7 @@ npm pack --dry-run
 ## Licença
 
 [MIT](LICENSE)
+
+## Controles responsivos (v1.2)
+
+Importe `@escute/player/styles.css` uma vez no host. O player usa os tokens `--player-bg`, `--player-fg`, `--player-muted`, `--player-border`, `--player-active` e `--player-accent`; os padrões seguem o `color-scheme` claro/escuro. `actions` aceita controles do host (letras, por exemplo); `PlayerIcon` oferece os SVGs consistentes. O slider conserva a prévia durante um gesto e aplica a posição ao soltar; teclado e tecnologia assistiva continuam usando o range nativo.

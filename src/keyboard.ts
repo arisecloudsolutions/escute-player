@@ -17,7 +17,7 @@ export interface UseKeyboardShortcutsOptions {
   ignoreTargets?: string[];
 }
 
-const DEFAULT_IGNORE = ["INPUT", "TEXTAREA", "SELECT"];
+const DEFAULT_IGNORE = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A", "SUMMARY"];
 
 /**
  * Keyboard transport, following the convention users already know from other
@@ -32,7 +32,7 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers, options: UseKey
 
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
-      if (target && ignoreTargets.includes(target.tagName)) return;
+      if (target && (target.isContentEditable || target.closest("button, a, summary, [contenteditable=true]") || ignoreTargets.includes(target.tagName))) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
 
       switch (event.key) {
